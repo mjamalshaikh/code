@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:16.2
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: keycloak_db
+      POSTGRES_USER: keycloak_db_user
+      POSTGRES_PASSWORD: keycloak_db_user_password
+      JAVA_OPTS_APPEND: -Dorg.infinispan.threads.virtual.enabled=true
+                        -Djdk.tracePinnedThreads=full
+
+    ports:
+      - 5432:5432
+    networks:
+      - internal_net
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.0
+    command: start
+    environment:
+      KC_HOSTNAME: localhost
+      KC_HTTP_ENABLED: true
+      KC_HOSTNAME_STRICT_HTTPS: false
+      KC_HEALTH_ENABLED: true
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres/keycloak_db
+      KC_DB_USERNAME: keycloak_db_user
+      KC_DB_PASSWORD: keycloak_db_user_password
+    ports:
+      - 8090:8080
+    restart: always
+    depends_on:
+      - postgres
+    networks:
+      - internal_net
+
+volumes:
+  postgres_data:
+    driver: local
+    external: true
+
+networks:
+  internal_net:
+   external: true
+   name: internal_network

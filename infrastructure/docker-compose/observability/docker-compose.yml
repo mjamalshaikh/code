@@ -1,0 +1,113 @@
+# for production use named volumes should be used instead of bind mounts for better performance and reliability , also even if we change the source path in docker-compose file the same data will be used as the volume is named and external and not managed by docker-compose. In development bind mounts are more convenient as they allow live editing of configuration files without needing to  rebuild the container.please note that the configuraiton is not duplicated , there is a mount on the WSL which points to the local folder.
+# Also for multiple environments (dev, staging, prod) it's better to have separate docker-compose files for each environment with the specific configuration for that environment and use -f flag to specify which file to use when running docker-compose commands. This way we can avoid hardcoding environment specific configuration in a single file and have better separation of concerns.
+
+services:
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.123.0
+    container_name: otel-collector
+    command:
+      - --config=/etc/otelcol-contrib/config.yaml
+    volumes:
+      - ../../observability/otel-collector/otel-collector-config.yml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "13133:13133"
+      - "8889:8889"
+    restart: unless-stopped
+    depends_on:
+      - loki
+      - tempo
+      - prometheus
+    networks:
+      - internal_net
+
+  prometheus:
+    image: prom/prometheus:v3.3.0
+    container_name: prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ../../observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../../observability/storage/prometheus:/prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+    networks:
+      - internal_net
+
+  loki:
+    image: grafana/loki:3.5.0
+    container_name: loki
+    command: -config.file=/etc/loki/config.yml
+    volumes:
+      - ../../observability/loki/config.yml:/etc/loki/config.yml:ro
+      - ../../observability/storage/loki:/loki
+    ports:
+      - "3100:3100"
+    restart: unless-stopped
+    networks:
+      - internal_net
+
+  tempo:
+    image: grafana/tempo:2.8.1
+    container_name: tempo
+    command: [ "-config.file=/etc/tempo.yml" ]
+    volumes:
+      - ../../observability/tempo/tempo.yml:/etc/tempo.yml:ro
+      - ../../storage/tempo:/tmp/tempo
+    ports:
+      - "3200:3200"
+    restart: unless-stopped
+    networks:
+      - internal_net
+
+  grafana:
+    image: grafana/grafana:12.0.1
+    container_name: grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ../../storage/grafana:/var/lib/grafana
+      - ../../observability/grafana/provisioning:/etc/grafana/provisioning
+      - ../../observability/grafana/dashboards:/var/lib/grafana/dashboards
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    networks:
+      - internal_net
+
+  #node-exporter:
+   # image: prom/node-exporter:v1.9.1
+   # container_name: node-exporter
+   # restart: unless-stopped
+   # networks:
+   #   - internal_net
+
+  #cadvisor:
+    #image: gcr.io/cadvisor/cadvisor:v0.52.1
+    #container_name: cadvisor
+    #privileged: true
+    #ports:
+    #  - "8080:8080"
+    #volumes:
+    #  - /:/rootfs:ro
+    #  - /var/run:/var/run:rw
+    #  - /sys:/sys:ro
+    #  - /var/lib/docker:/var/lib/docker:ro
+    #restart: unless-stopped
+    #networks:
+   #   - internal_net
+
+networks:
+  internal_net:
+   external: true
+   name: internal_network

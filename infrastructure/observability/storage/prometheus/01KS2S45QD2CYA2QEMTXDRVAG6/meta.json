@@ -1,0 +1,17 @@
+{
+	"ulid": "01KS2S45QD2CYA2QEMTXDRVAG6",
+	"minTime": 1779272784153,
+	"maxTime": 1779278400000,
+	"stats": {
+		"numSamples": 6573,
+		"numSeries": 601,
+		"numChunks": 601
+	},
+	"compaction": {
+		"level": 1,
+		"sources": [
+			"01KS2S45QD2CYA2QEMTXDRVAG6"
+		]
+	},
+	"version": 1
+}

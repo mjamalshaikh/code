@@ -1,0 +1,1 @@
+{"format":"vParquet4","blockID":"64500227-b966-46ae-abb5-01ad30c1f38b","tenantID":"single-tenant","startTime":"2026-05-19T13:54:31Z","endTime":"2026-05-19T13:59:16Z","totalObjects":25,"size":33403,"compactionLevel":0,"encoding":"none","indexPageSize":0,"totalRecords":1,"dataEncoding":"","bloomShards":1,"footerSize":17404}

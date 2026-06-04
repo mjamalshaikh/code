@@ -1,0 +1,35 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Current File",
+            "request": "launch",
+            "mainClass": "${file}"
+        },
+        {
+            "type": "java",
+            "name": "PlatformApplication",
+            "request": "launch",
+            "mainClass": "com.riseupyourself.platform.PlatformApplication",
+            "projectName": "platform",
+            "console": "internalConsole",
+            //"vmArgs": "-javaagent:${workspaceFolder}\\platform\\infrastructure\\observability\\agents\\opentelemetry-javaagent.jar -Dotel.service.name=modulith-platform-api -Dotel.exporter.otlp.endpoint=http://localhost:4317 -Dotel.metrics.exporter=otlp -Dotel.logs.exporter=otlp -Dotel.traces.exporter=otlp -Dotel.exporter.otlp.protocol=grpc"
+            "vmArgs": [
+                "-Dlogging.pattern.console=%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n",
+                "-javaagent:${workspaceFolder}\\platform\\infrastructure\\observability\\agents\\opentelemetry-javaagent.jar",
+                "-Dotel.service.name=modulith-platform-api",
+                "-Dotel.exporter.otlp.endpoint=http://localhost:4317",
+                "-Dotel.metrics.exporter=otlp",
+                "-Dotel.logs.exporter=otlp",
+                "-Dotel.traces.exporter=otlp",
+                "-Dotel.exporter.otlp.protocol=grpc",
+                "-Dotel.resource.attributes=deployment.environment=dev,service.version=1.0.0"
+            ]
+                // for production -Dotel.exporter.otlp.endpoint=http://otel-collector:4317
+        }
+    ]
+}

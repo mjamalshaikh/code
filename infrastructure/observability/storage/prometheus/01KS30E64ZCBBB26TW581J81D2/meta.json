@@ -1,0 +1,17 @@
+{
+	"ulid": "01KS30E64ZCBBB26TW581J81D2",
+	"minTime": 1779278657150,
+	"maxTime": 1779285600000,
+	"stats": {
+		"numSamples": 18720,
+		"numSeries": 624,
+		"numChunks": 624
+	},
+	"compaction": {
+		"level": 1,
+		"sources": [
+			"01KS30E64ZCBBB26TW581J81D2"
+		]
+	},
+	"version": 1
+}

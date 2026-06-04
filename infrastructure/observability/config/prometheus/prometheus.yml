@@ -1,0 +1,41 @@
+global:
+  scrape_interval: 150s # default was 15s
+  evaluation_interval: 150s # defaults was 15s
+  external_labels:
+    environment: development
+    platform: modulith-platform
+
+rule_files: []
+
+scrape_configs:
+
+  # Prometheus itself
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - prometheus:9090
+
+  # OpenTelemetry Collector metrics
+  - job_name: otel-collector
+    static_configs:
+      - targets:
+          - otel-collector:8889
+
+  # PostgreSQL Exporter
+#  - job_name: postgres-exporter
+#    static_configs:
+#      - targets:
+#          - postgres-exporter:9187
+
+  # Valkey Exporter
+#  - job_name: valkey-exporter
+#    static_configs:
+#      - targets:
+#          - valkey-exporter:9121
+
+  # Spring Boot actuator metrics (optional)
+  - job_name: spring-boot
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - app:8080

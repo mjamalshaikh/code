@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Information Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 40px auto;
+            max-width: 600px;
+            padding: 0 20px;
+            color: #333;
+        }
+        .card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+        h1 {
+            color: #2c3e50;
+        }
+        .status {
+            color: #27ae60;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Welcome to the Public Portal</h1>
+    
+    <div class="card">
+        <p><strong>Security Status:</strong> <span class="status">UNAUTHENTICATED</span></p>
+        <p>This page is hosted by Spring Boot and is accessible to anyone on the internet because it lives inside the <code>/public/</code> directory path.</p>
+    </div>
+
+    <p>Need to log in? <a href="/login">Click here to access secured areas</a>.</p>
+
+</body>
+</html>

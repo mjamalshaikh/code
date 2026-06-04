@@ -1,0 +1,255 @@
+services:
+
+  traefik:
+    image: traefik:v3.4
+    container_name: traefik
+
+    restart: unless-stopped
+
+    command:
+
+     # Enable Tracing via OTel (gRPC or HTTP)
+      - "--tracing.otlp=true"
+      - "--tracing.otlp.grpc=true"
+      - "--tracing.otlp.grpc.endpoint=otel-collector:4317"
+      - "--tracing.otlp.grpc.insecure=true"
+      
+      # Enable Metrics via OTel
+      - "--metrics.otlp=true"
+      - "--metrics.otlp.grpc=true"
+      - "--metrics.otlp.grpc.endpoint=otel-collector:4317"
+
+      # ==========================================
+      # Dashboard
+      # ==========================================
+
+      - --api.dashboard=true
+
+      # DEVELOPMENT ONLY
+      # Exposes dashboard without auth
+      - --api.insecure=true
+
+      # PRODUCTION
+      # Disable insecure dashboard
+      # - --api.insecure=false
+
+
+      # ==========================================
+      # Docker Provider
+      # ==========================================
+
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+
+
+      # ==========================================
+      # Entrypoints
+      # ==========================================
+
+      - --entrypoints.web.address=:80
+
+      # PRODUCTION
+      # Enable HTTPS
+      # - --entrypoints.websecure.address=:443
+
+
+      # ==========================================
+      # Logging
+      # ==========================================
+
+      - --accesslog=true
+      - --log.level=INFO
+
+
+      # ==========================================
+      # PRODUCTION TLS
+      # ==========================================
+
+      # Enable automatic HTTP -> HTTPS redirect
+      # - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      # - --entrypoints.web.http.redirections.entrypoint.scheme=https
+
+      # Let's Encrypt
+      # - --certificatesresolvers.letsencrypt.acme.email=admin@example.com
+      # - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+      # - --certificatesresolvers.letsencrypt.acme.httpchallenge=true
+      # - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+
+
+    ports:
+      - "80:80"
+
+      # PRODUCTION
+      # - "443:443"
+
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+      # Optional static/dynamic config
+      - ../../traefik:/etc/traefik:ro
+
+      # PRODUCTION
+      # Store TLS certificates
+      # - ./letsencrypt:/letsencrypt
+
+
+    networks:
+      - public_net
+      - internal_net
+
+
+
+
+  riseupyourself-platform-api:
+    image: riseupyourself-platform:latest
+
+    restart: unless-stopped
+
+    networks:
+      - public_net
+
+
+    labels:
+      - traefik.enable=true
+
+
+      # ==================================================
+      # ROUTER
+      # ==================================================
+
+      # DEVELOPMENT
+      #
+      # ONLY expose:
+      # http://api.localhost/api/*
+      #
+      - traefik.http.routers.api.rule=Host(`api.localhost`) && PathPrefix(`/api`)
+
+      - traefik.http.routers.api.entrypoints=web
+
+
+      # PRODUCTION
+      #
+      # - traefik.http.routers.api.rule=Host(`api.example.com`) && PathPrefix(`/api`)
+      # - traefik.http.routers.api.entrypoints=websecure
+      # - traefik.http.routers.api.tls=true
+      # - traefik.http.routers.api.tls.certresolver=letsencrypt
+
+
+      # ==================================================
+      # SERVICE
+      # ==================================================
+
+      - traefik.http.services.api.loadbalancer.server.port=8080
+
+
+      # ==================================================
+      # SECURITY
+      # ==================================================
+
+      # Since PathPrefix(`/api`) is used,
+      # everything else is automatically blocked.
+      #
+      # ALLOWED:
+      # http://api.localhost/api/users
+      #
+      # BLOCKED:
+      # http://api.localhost/swagger-ui
+      # http://api.localhost/actuator
+      # http://api.localhost/
+
+
+
+
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2
+
+    restart: unless-stopped
+
+    command:
+      - start-dev
+
+      # PRODUCTION
+      # - start
+
+
+    environment:
+
+      # ==========================================
+      # DEVELOPMENT
+      # ==========================================
+
+      - KC_PROXY=edge
+
+
+      # ==========================================
+      # PRODUCTION
+      # ==========================================
+
+      # - KC_HOSTNAME=auth.example.com
+      # - KC_HOSTNAME_STRICT=true
+
+
+    networks:
+      - public_net
+
+
+    labels:
+      - traefik.enable=true
+
+
+      # ==================================================
+      # ROUTER
+      # ==================================================
+
+      # DEVELOPMENT
+      #
+      # ONLY expose:
+      # http://auth.localhost/realms/*
+      #
+      - traefik.http.routers.keycloak.rule=Host(`auth.localhost`) && PathPrefix(`/realms`)
+
+      - traefik.http.routers.keycloak.entrypoints=web
+
+
+      # PRODUCTION
+      #
+      # - traefik.http.routers.keycloak.rule=Host(`auth.example.com`) && PathPrefix(`/realms`)
+      # - traefik.http.routers.keycloak.entrypoints=websecure
+      # - traefik.http.routers.keycloak.tls=true
+      # - traefik.http.routers.keycloak.tls.certresolver=letsencrypt
+
+
+      # ==================================================
+      # SERVICE
+      # ==================================================
+
+      - traefik.http.services.keycloak.loadbalancer.server.port=8080
+
+
+      # ==================================================
+      # SECURITY
+      # ==================================================
+
+      # ONLY /realms/* is publicly accessible
+      #
+      # ALLOWED:
+      # http://auth.localhost/realms/master
+      #
+      # BLOCKED:
+      # http://auth.localhost/admin
+      # http://auth.localhost/metrics
+      # http://auth.localhost/health
+
+
+
+
+networks:
+  public_net:
+    external: true
+    name: public_network
+  
+  internal_net:
+   external: true
+   name: internal_network
